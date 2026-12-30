@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>TourCumbal: recorre Cumbal, Nariño, en 3D</title>
+<meta name="description" content="Recorre Cumbal, Nariño, en 3D desde el navegador: el templo, la laguna, el volcán, los termales y la Piedra de los Machines, a pie, en campero, en lancha o en vuelo de cóndor.">
+<meta property="og:title" content="TourCumbal: recorre Cumbal, Nariño, en 3D"><meta property="og:description" content="El templo, la laguna, el volcán, los termales y la Piedra de los Machines, sobre el relieve real del municipio."><meta property="og:type" content="website"><meta property="og:locale" content="es_CO"><meta property="og:image" content="https://jorgealpala.github.io/tourcumbal/portada.jpg">
+<meta name="theme-color" content="#2b1418"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="stylesheet" href="estilos.css">
+<link rel="preload" href="lib/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head><body>
+<canvas id="lienzo" aria-label="Vista 3D de Cumbal"></canvas>
+<div id="hud" hidden>
+  <header id="lugar"><small id="zona"></small><strong id="nombre"></strong><span id="datos"></span></header>
+  <nav id="botones" aria-label="Opciones"><button data-a="mapa" title="Mapa y viajes (G)">Mapa</button><button data-a="pasaporte" title="Pasaporte (Tab)">Pasaporte <b id="cuenta">0/16</b></button><button data-a="pausa" title="Pausa (Esc)">Pausa</button></nav>
+  <div id="radar"><canvas width="180" height="180"></canvas><div id="energia" title="Energía"><i></i></div></div>
+  <div id="tablero" hidden><b></b><span>km/h</span></div>
+  <div id="aviso" role="status"></div><button id="accion" hidden><kbd>E</kbd><span></span></button><div id="dialogo" hidden><b></b><p></p></div><div id="ayuda"></div>
+</div>
+<section id="ficha" class="panel" hidden aria-live="polite"><small></small><h2></h2><p></p><footer><span></span><button data-a="cerrarFicha">Entendido</button></footer></section>
+<section id="mapa" class="capa" hidden><div class="hoja"><header><h2>Mapa de Cumbal</h2><button data-a="cerrar">Cerrar</button></header><div class="cuerpo"><canvas id="mapaLienzo" width="1000" height="1000"></canvas><ol id="destinos"></ol></div></div></section>
+<section id="pasaporte" class="capa" hidden><div class="hoja"><header><h2>Pasaporte de Cumbal</h2><button data-a="cerrar">Cerrar</button></header><p>Cada sitio tiene un sello y un reto. Complétalos todos para terminar el recorrido.</p><ul id="sellos"></ul></div></section>
+<section id="pausa" class="capa" hidden><div class="hoja angosta"><header><h2>Pausa</h2><button data-a="cerrar">Seguir</button></header>
+  <label>Hora del día <output id="vHora"></output><input id="hora" type="range" min="0" max="24" step="0.1"></label>
+  <label>Clima <select id="clima"><option value="despejado">Despejado</option><option value="niebla">Niebla de páramo</option><option value="lluvia">Lluvia</option></select></label>
+  <label>Gráficos <select id="calidad"><option value="baja">Bajos</option><option value="media">Medios</option><option value="alta">Altos</option></select></label>
+  <label>Sensibilidad de la cámara <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+  <label class="fila"><input id="reloj" type="checkbox"> El tiempo avanza solo</label><label class="fila"><input id="sonido" type="checkbox"> Sonido</label><label class="fila"><input id="musica" type="checkbox"> Quena de fondo</label>
+  <details><summary>Controles</summary><dl><dt>W A S D</dt><dd>Moverse o conducir</dd><dt>Ratón</dt><dd>Mirar</dd><dt>Mayús</dt><dd>Correr o acelerar el vuelo</dd><dt>Espacio</dt><dd>Saltar, frenar o subir</dd><dt>E</dt><dd>Hablar, usar, subir o bajar</dd><dt>V</dt><dd>Volar como cóndor</dd><dt>Ctrl o Q</dt><dd>Bajar en vuelo</dd><dt>G</dt><dd>Mapa y viajes</dd><dt>C</dt><dd>Cambiar de cámara; la rueda la acerca o aleja</dd><dt>P</dt><dd>Tomar una foto</dd><dt>Tab</dt><dd>Pasaporte</dd></dl><a href="como-jugar.html" target="guia">Ver la guía completa: Cómo jugar</a></details>
+  <details><summary>Créditos y fuentes</summary><p>Creado por <a href="https://www.linkedin.com/in/jorge-armando-alpala-aguilar-b9b71622b/" target="_blank" rel="noopener">Jorge Armando Alpala Aguilar</a>. Vías, laguna y edificios con nombre: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL). Relieve: Terrain Tiles (SRTM, NASA y USGS). Motor: Three.js (MIT). Inspirado en <a href="https://bogo.town" target="_blank" rel="noopener">Bogotown</a>. Las casas, los interiores y varios detalles son una recreación. No es una guía de montaña.</p></details></div></section>
+<main id="portada"><div class="titulo"><p>Nariño, Colombia</p><h1>TourCumbal</h1><p class="bajada">Camina el pueblo, navega la laguna y sube al volcán sobre el relieve real del municipio.</p><div class="inicio"><button id="entrar" disabled>Cargando…</button><a class="guia" href="como-jugar.html" target="guia">Cómo jugar</a></div><div id="barra"><i></i></div></div><div class="pie"><p>Mapa © OpenStreetMap · Relieve SRTM · Mejor con audífonos</p><a class="autor" href="https://www.linkedin.com/in/jorge-armando-alpala-aguilar-b9b71622b/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 2h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.6 7.6v8.8h2.8V9.6zM7 5.3a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm3.3 4.3v8.8h2.8v-4.7c0-1.2.5-1.9 1.5-1.9s1.4.7 1.4 1.9v4.7h2.8v-5.2c0-2.5-1.3-3.8-3.2-3.8-1.2 0-2 .5-2.5 1.3V9.6z"/></svg><span>Creado por <b>Jorge Armando Alpala Aguilar</b></span></a></div></main>
+<div id="velo"></div><div id="tactil" hidden><div id="palanca"><i></i></div><div class="tb"><button data-t="correr">Correr</button><button data-t="salto">Saltar</button><button data-a="condor">Cóndor</button><button data-a="foto">Foto</button></div></div>
+<noscript>TourCumbal necesita JavaScript y WebGL 2.</noscript>
+<script>
+// si un módulo no llega (red inestable), recarga hasta dos veces antes de avisar
+function sinCarga() { let n = 9; try { n = +sessionStorage.recargas || 0; sessionStorage.recargas = n + 1; } catch { } if (n < 2) setTimeout(() => location.reload(), 600); else { try { sessionStorage.recargas = 0; } catch { } document.getElementById('entrar').textContent = 'No se pudo cargar. Recarga la página.'; } }
+</script>
+<script type="module" src="js/juego.js" onerror="sinCarga()"></script>
+</body></html>

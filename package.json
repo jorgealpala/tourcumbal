@@ -1,0 +1,1 @@
+{"name":"tourcumbal","private":true,"type":"module","license":"MIT","scripts":{"start":"python -m http.server 8123","test":"node --test pruebas/mundo.test.mjs pruebas/casas.test.mjs pruebas/sitio.test.mjs"}}

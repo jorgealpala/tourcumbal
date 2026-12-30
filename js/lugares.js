@@ -1,0 +1,38 @@
+// Los sitios para visitar. llegada: a = hacia dónde mira quien llega (0 = norte, crece al este); i = inclinación de la mirada (negativa, hacia arriba).
+import { deGeo } from './mundo.js';
+const en = (lat, lon) => { const [x, z] = deGeo(lat, lon); return { x, z }; };
+export const SITIOS = [
+  { id: 'templo', nombre: 'Templo San Pedro Apóstol', corto: 'Templo', ...en(.90973, -77.79323), llegada: { x: -9, z: -11, a: -1.62, i: -.2 }, radio: 45,
+    texto: 'Templo parroquial de piedra volcánica oscura con juntas blancas y una sola torre central, coronada por una cúpula plateada con la Virgen del Carmen. El pueblo se refundó aquí el 20 de julio de 1924, después de que el terremoto del 14 de diciembre de 1923 destruyera el asentamiento anterior.', reto: 'Entra al templo y acércate al altar' },
+  { id: 'parque', nombre: 'Parque principal de Cumbal', corto: 'Parque', ...en(.90966, -77.79247), llegada: { x: 19, z: 9, a: -1.33 }, radio: 32,
+    texto: 'El corazón del municipio. Según la tradición, el cacique Cumbe fundó en 1529 un poblado llamado Pavas, que desde 1547 lleva el nombre de Cumbal en su honor.', reto: 'Pide una aguapanela en un toldo del parque' },
+  { id: 'cabildo', nombre: 'Cabildo del Gran Cumbal', corto: 'Cabildo', ...en(.9092, -77.7949), llegada: { ...en(.90905, -77.79462), a: -1.1 }, radio: 30,
+    texto: 'Casa de gobierno del resguardo indígena del Gran Cumbal, del pueblo Pasto. En el censo de 2005, el 93 % de los habitantes del municipio se reconoció como indígena.', reto: 'Saluda a la autoridad del cabildo' },
+  { id: 'alcaldia', nombre: 'Alcaldía Municipal de Cumbal', corto: 'Alcaldía', x: 72, z: 34, llegada: { x: 47.6, z: 51.7, a: 1.05, i: -.09 }, radio: 34,
+    texto: 'Casona de dos pisos frente al parque, en la esquina de la Carrera 10 con la Calle 19: muros amarillos, zócalo de ladrillo, balcones de hierro y una esquina en chaflán. Por dentro la recorre un corredor de madera alrededor del patio.', reto: 'Entra al patio de la alcaldía' },
+  { id: 'piedra', nombre: 'Piedra de Bolívar', corto: 'P. de Bolívar', x: -80.5, z: -256, llegada: { x: -70, z: -250.5, a: -.7, i: -.2 }, radio: 24,
+    texto: 'Monumento de piedra en el cruce de la Calle 22 con la salida a Muellamués. Su placa recuerda el paso del Libertador. Aquí se ve como en 2014, con el busto y la espada; el busto fue derribado en mayo de 2021, durante el paro nacional.', reto: 'Lee la placa del monumento' },
+  { id: 'ips', nombre: 'IPS Indígena de Cumbal', corto: 'IPS Indígena', x: -250.1, z: -129.8, llegada: { x: -226.6, z: -128.7, a: -1.466 }, radio: 32,
+    texto: 'IPS intercultural de los cabildos indígenas, en la Carrera 13 entre las calles 20 y 21. La sede clínica queda detrás de la reja, con su porche abovedado y una casa redonda de madera en la esquina; enfrente está la sede administrativa.', reto: 'Entra hasta el porche de la IPS' },
+  { id: 'hospital', nombre: 'Hospital Cumbal', corto: 'Hospital', x: -140, z: 175, llegada: { x: -152.2, z: 123.2, a: 2.356 }, radio: 58,
+    texto: 'Empresa Social del Estado Hospital Cumbal. Ocupa la mitad occidental de la manzana entre las calles 17 y 18: consulta externa por la Carrera 12 y urgencias por la Calle 17. La otra mitad es la sede 2 de la I. E. Divino Niño Jesús.', reto: 'Rodea la manzana hasta la entrada de urgencias' },
+  { id: 'polideportivo', nombre: 'Polideportivo de Cumbal', corto: 'Polideportivo', x: 276.9, z: 120, llegada: { x: 288, z: 165, a: -.05 }, radio: 58,
+    texto: 'Plaza abierta de cemento con canchas de microfútbol, baloncesto y voleibol, entre las calles 18 y 19 y las carreras 7 y 8. Algunos días también recibe puestos de mercado.', reto: 'Párate en el círculo central de la cancha del suroeste' },
+  { id: 'divino', nombre: 'I. E. Divino Niño Jesús', corto: 'Divino Niño', x: 119.6, z: 11, llegada: { x: 141, z: 69, a: -.611, i: -.07 }, radio: 52,
+    texto: 'Colegio público en la manzana vecina de la alcaldía, entre las calles 19 y 20 y la Carrera 9, con dos canchas pintadas en el patio. Según su propia reseña, en 1925 ya se construyeron en este lote dos aulas de tapia y techo de paja. En la Calle 19 lleva un mural con los símbolos de Cumbal.', reto: 'Llega al portón del colegio, junto a la alcaldía' },
+  { id: 'llorente', nombre: 'Colegio José Antonio Llorente', corto: 'J. A. Llorente', x: 297, z: -70.8, llegada: { x: 290.3, z: -16.2, a: .03, i: -.06 }, radio: 58,
+    texto: 'Institución educativa que ocupa una manzana completa del casco urbano, entre las calles 20 y 21 y las carreras 7 y 8. En 2022 celebró sus 55 años (1967-2022), como recuerda el pendón de la fachada.', reto: 'Cruza la Calle 20 y llega a la puerta principal del colegio' },
+  { id: 'machines', nombre: 'Piedra de los Machines', corto: 'Machines', x: -1878, z: -220, llegada: { x: 12, z: 26, a: -.26, i: -.2, rel: true }, radio: 45,
+    texto: 'Petroglifo del pueblo Pasto en lo alto de una peña de la vereda Tasmag, camino a la laguna. Una estrella de ocho puntas dentro de dos círculos, el Sol de los Pastos, comparte la roca con figuras humanas y monos: los «machines».', reto: 'Sube a la peña y observa el Sol de los Pastos' },
+  { id: 'laguna', nombre: 'Laguna de Cumbal', corto: 'Laguna', x: -3572, z: -3546, llegada: { x: -26, z: 43, a: .47, rel: true }, radio: 90,
+    texto: 'También llamada laguna de La Bolsa. Descansa al pie del volcán, a unos 3.430 m de altitud, con aguas frías donde abunda la trucha arcoíris.', reto: 'Sube a una lancha y navega la laguna' },
+  { id: 'volcan', nombre: 'Volcán Cumbal: cráter', corto: 'V. Cumbal', x: -11430, z: -4506, llegada: { x: 15, z: -24, a: 1.05, rel: true }, radio: 130,
+    texto: 'El volcán activo más alto del sur de Colombia: 4.764 m. Sus fumarolas tiñen la roca de azufre. En la vida real se sube con guía local, ropa de abrigo y consultando antes el estado del volcán en el Servicio Geológico Colombiano.', reto: 'Acércate a las fumarolas' },
+  { id: 'paramo', nombre: 'Páramo de frailejones', corto: 'Páramo', x: -8900, z: -3021, llegada: { x: -38, z: -37, a: -.9, rel: true }, radio: 80,
+    texto: 'Ladera sur del volcán. El frailejón captura el agua de la niebla y crece muy despacio, cerca de un centímetro al año: se mira y no se arranca.', reto: 'Fotografía los frailejones (tecla P o botón Foto)' },
+  { id: 'termales', nombre: 'Termales de Chiles', corto: 'Termales', x: -7865.2, z: 11010.3, llegada: { x: 14.2, z: -5.3, a: -1.85, rel: true }, radio: 60,
+    texto: 'Baños de Chiles, en la vereda La Calera: piscinas de agua ocre, teñida por sus minerales y calentada por el volcán Chiles, en el resguardo del mismo nombre, junto a la frontera con Ecuador. Las fuentes de la zona rondan entre 31 y 46 °C.', reto: 'Báñate en la piscina termal' },
+  { id: 'chiles', nombre: 'Volcán Chiles: cumbre', corto: 'V. Chiles', x: -16100, z: 10266, llegada: { x: -4, z: 10, a: .38, rel: true }, radio: 90,
+    texto: 'Volcán compartido por Colombia y Ecuador, de unos 4.750 m. En días despejados se ven el Cumbal y la cadena de volcanes ecuatorianos.', reto: 'Llega a la cruz de la cumbre' },
+];
+export const porId = Object.fromEntries(SITIOS.map(s => [s.id, s]));
