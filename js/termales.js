@@ -2,7 +2,7 @@
 // Marco local: u = eje largo (+ hacia el este-noreste), v = + hacia el sur-sureste. En Obra, u es +X y v es +Z.
 import * as T from 'three';
 import { Obra } from './obra.js';
-import { azar, limitar, rect, aMundo, ruido } from './util.js';
+import { azar, limitar, rect, aMundo, ruido, motear } from './util.js';
 import { porId as S } from './lugares.js';
 import { crearVapor } from './cielo.js';
 import { crearPersona } from './personas.js';
@@ -43,7 +43,7 @@ let propios = null; const E = { lamina: 1.6, cemento: 5, panete: 5, corte: 5, bl
 function materiales(mats) {
   if (propios) return propios;
   const hacer = (w, h, f, color = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }, gr = (v, a = 1) => `rgba(${v},${v},${v},${a})`;
-  const grano = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = gr(azar(i, 7) > .5 ? 255 : 0, a * azar(i, 8)); g.fillRect(azar(i, 1) * w, azar(i, 2) * h, 2, 2); } };
+  const grano = (g, w, h, n, a) => motear(g, n, a, i => g.fillRect(azar(i, 1) * w, azar(i, 2) * h, 2, 2), 7, 8);
   const std = o => new T.MeshStandardMaterial({ vertexColors: true, roughness: .9, ...o });
   const lamina = hacer(256, 256, (g, w, h) => { for (let x = 0; x < w; x++) { const s = Math.sin(x / w * Math.PI * 16); g.fillStyle = gr(Math.round(205 + s * 45)); g.fillRect(x, 0, 1, h); } for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(120,84,50,${azar(i, 3) * .1})`; g.fillRect(azar(i, 1) * w, azar(i, 2) * h, 2 + azar(i, 4) * 9, 20 + azar(i, 5) * 90); } g.fillStyle = gr(40, .3); g.fillRect(0, h - 3, w, 3); });
   const enlucido = k => hacer(512, 512, (g, w, h) => { g.fillStyle = '#dedad2'; g.fillRect(0, 0, w, h); for (let i = 0; i < 150; i++) { const x = azar(i, 1) * w, y = azar(i, 2) * h, r = 14 + azar(i, 3) * 70; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const d = g.createRadialGradient(x + dx, y + dy, 1, x + dx, y + dy, r), c = azar(i, 4) > .55 ? '120,62,24' : azar(i, 4) > .25 ? '60,48,38' : '255,240,215'; d.addColorStop(0, `rgba(${c},${(.1 + azar(i, 5) * .16) * k})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2); } } grano(g, w, h, 16000, .13 * k); g.fillStyle = gr(40, .22); g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }); const cemento = enlucido(.62), panete = enlucido(.3);
@@ -162,9 +162,10 @@ function laderas(o, G, mat) {
   return tri;
 }
 
-export function termales(M, mats, y, X, extra, escena) {
+export function* termales(M, mats, y, X, extra, escena) {
   const mio = materiales(mats), o = new Bano({ ...mats, ...mio }, M, S.termales.x, Y0, S.termales.z, GIRO), L = [], q = PISCINAS, R = marco(), OX = 0xb0774a, CEM = 0xa8a49a, CREMA = 0xd8bc8c, medio = p => crecer(p.P, p.e / 2);
   X.enTermal = (x, z) => { const dx = x - R.x, dz = z - R.z, u = dx * R.c - dz * R.s, v = dx * R.s + dz * R.c; return Object.values(q).some(p => dentroDe(p.P, u, v)) || CHICAS.some(([a, b, w, d]) => Math.abs(u - a) < w / 2 && Math.abs(v - b) < d / 2); };
+  yield;
   // ---------- pisos ----------
   losa(o, 'cemento', 0xb09c84, -12.6, 14, -10.8, -5.55, 0); losa(o, 'cemento', 0xc9b08a, -12.6, -6.4, -5.55, 1.2, 0); losa(o, 'cemento', 0xa8623a, -6.4, 14, .75, 5.3, 0); losa(o, 'cemento', 0xc9b08a, -12.6, -6.4, 1.2, 5.3, 0); losa(o, 'cemento', OX, 13, 14, -5.55, .75, 0);
   losa(o, 'cemento', 0xc4a47c, -29.4, -12.6, -9.8, 5.3, N1, 1.9, [medio(q.ovalada)]); losa(o, 'cemento', CREMA, -29.4, -15.4, 9.4, 17.4, N1, 1.9, [medio(q.s1)]); losa(o, 'cemento', CREMA, -15.4, 5, 9.4, 17.4, 0, 1.9, [medio(q.s2)]);
@@ -176,6 +177,7 @@ export function termales(M, mats, y, X, extra, escena) {
   // ---------- piscinas ----------
   piscina(o, q.larga, [[-6, -3.9, Math.PI / 2, 1.9], [13, -.4, -Math.PI / 2, 1.7]]); piscina(o, q.ovalada, [[-18.7, -6.3, 0, 2]]); piscina(o, q.s1, [[-20, 10.2, 0, 2]]); piscina(o, q.s2, [[-9, 10.6, 0, 2]]); piscina(o, q.s3, [[-42.9, 6.5, 0, 1.6]]);
   for (const [i, [u, v, w, d]] of CHICAS.entries()) { for (const s of [-1, 1]) { o.caja('cemento', u + s * (w / 2 + .11), 0, v, .22, .5, d + .44, 0xc08a58, { piso: true }); o.caja('cemento', u, 0, v + s * (d / 2 + .11), w, .5, .22, 0xc08a58, { piso: true }); } o.pieza(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), 'agua', i % 2 ? 0xa8904e : 0xb08444, o.m(u, .4, v)); }
+  yield;
   // ---------- orilla norte ----------
   vestieres(o, -8, 12.6, -7.7, -10.2, 0, 0x9a968e); vestieres(o, -25, -13.4, 2.6, 4.9, N1, 0x7c857c); vestieres(o, -12.3, -8.7, 2.8, 4.9, 0, 0x7c857c);
   // muro crema junto al andén y, detrás, la cubierta de lámina blanca que asoma por encima (así se ve en la foto)
@@ -194,6 +196,7 @@ export function termales(M, mats, y, X, extra, escena) {
   canal(-54, 2.6, -45, 3, 5.6, N3 + .5, N3 + .45); canal(-45, 3, -37.6, 3.9, 5.6, N3 + .5, N3 + .45); canal(-37.6, 3.9, -33, 5.2, 3.4, 5.6, 5.2); canal(-33, 5.2, -29.2, 6.18, 1.2, 3.6, 3); canal(-29.2, 6.18, -13, 6.18, N1 - 1.2, N1 + .45, N1 + .45); canal(-13, 6.18, -8.4, 6.18, -1.2, .45, .45); canal(-8.4, 6.18, -6.2, 6.18, -1.2, -.05, -.05); canal(-6.2, 6.18, 14, 6.18, -1.2, .45, .45);
   salto(-37.6, 3.9, 5.6, 3.4, -.25); salto(-33, 5.2, 3.4, 1.2, -.25); salto(-29.2, 6.18, 1.2, N1 - 1.2); salto(-13, 6.18, N1 - 1.2, -1.2); for (let u = 14; u < 34; u += 2.5) { const h = rampa(u + 2.5) - 1.2, t = rampa(u + 1.2) + .4; canal(u, 6.18, u + 2.5, 6.18, h, t, t); salto(u, 6.18, rampa(u) - 1.2, h); }
   o.caja('cemento', -7.3, -.16, 6.18, 2, .18, 2.3, 0xb0a894, { piso: true }); for (const s of [-1, 1]) { o.caja('metal', -7.3 + s * .98, .85, 6.18, .05, .05, 2.2, 0x2e6e68); for (const k of [-1, 0, 1]) o.cil('metal', -7.3 + s * .98, 0, 6.18 + k * 1.05, .025, .025, .88, 0x2e6e68, 6); o.choque(-7.3 + s * 1.02, 6.18, .1, 2.2, -1, 1); }
+  yield;
   // ---------- orilla sur: muro largo de ladrillo, vestieres claros y edificios ----------
   const LAD = 0xb9835f; o.caja('murol', -22.4, N1 - 1.8, 17.5, 14, 3.9, .22, LAD); o.choque(-22.4, 17.5, 14, .3, 0, N1 + 2.2); o.caja('murol', -8.3, -1.8, 17.5, 14.2, 3.9, .22, LAD); o.choque(-8.3, 17.5, 14.2, .3, -1, 2.2); o.caja('murol', -29.5, N1 - 1.8, 13.5, .22, 3.9, 8, LAD); o.choque(-29.5, 13.5, .3, 8, 0, N1 + 2.2);
   for (const [u, v, w, d, h] of [[-22.4, 17.5, 14.2, .32, N1 + 2.1], [-8.3, 17.5, 14.3, .32, 2.1], [-29.5, 13.5, .32, 8.2, N1 + 2.1]]) o.caja('cemento', u, h, v, w, .1, d, 0xb0a894);
@@ -202,6 +205,7 @@ export function termales(M, mats, y, X, extra, escena) {
   casa(o, -52.4, -45, 14.5, 20.6, N3, 2, 'panete', 0xf0eee6, 0xf4f4f0, 'ne'); casa(o, -45, -38, 12.6, 20.6, N3, 1, 'panete', 0xefece2, 0xf4f4f0, 'neo'); casa(o, -52.4, -47.5, 11, 14.5, N3, 1, 'panete', 0xe6e2d6, 0xe8e8e2, 'ne'); casa(o, -37.2, -31, 11.2, 16.6, N3 + .5, 1, 'bloque', 0x9a9a92, 0x77807a, 'neo', 4);
   // primeras casas de La Calera, bajando hacia la calle
   const alt = (u, v) => M.altura(...o.aMundo(u, v)) - Y0; [[37, 46, -6, 4, 2, 'panete', 0xefeae0, 0xf0f0ea], [38, 45, 14, 21, 1, 'murol', 0xb9785a, 0x8e8a82], [50, 58, 13, 21, 2, 'bloque', 0x9a9a96, 0x9a6a4a], [51, 60, -5, 3, 1, 'panete', 0xe2c890, 0x9a5a40]].forEach(([a, b, c, d, n, m, t, r]) => casa(o, a, b, c, d, Math.max(alt(a, c), alt(b, c), alt(a, d), alt(b, d)) + .1, n, m, t, r, 'nseo', 3));
+  yield;
   // ---------- gente ----------
   const an = (a, i) => a + (azar(i, 9) - .5) * .9; [[-.6, -3.2, 'larga'], [6.4, -2.2, 'larga'], [-3.8, -1.2, 'larga'], [-2.6, -2.4, 'larga'], [1.2, -.4, 'larga'], [2.2, -.7, 'larga'], [4.6, -3.9, 'larga'], [8.2, -.5, 'larga'], [9.6, -3.4, 'larga'], [-17, -2.2, 'ovalada'], [-20.4, -4.4, 'ovalada'], [-21.2, -1.8, 'ovalada'], [-19, 14, 's1'], [-24, 11.6, 's1'], [-7, 14.8, 's2'], [-11.6, 13, 's2'], [-42.6, 8.6, 's3']].forEach(([u, v, k], i) => banista(o, u, q[k].y + AGUA, v, i * 1.9, i, 'agua'));
   CHICAS.forEach(([u, v, w], i) => { banista(o, u - .5, .32, v + .3, i * 2 + 1, i + 20, 'agua'); banista(o, u + .45, .32, v - .4, i * 2 + 4, i + 27, 'agua'); banista(o, u + (i % 2 ? w / 2 + .1 : -w / 2 - .1), .5, v + .2, i % 2 ? -Math.PI / 2 : Math.PI / 2, i + 33, 'borde'); });

@@ -3,7 +3,7 @@
 // x = -w (w crece al occidente por la Calle 19) y z = s (crece al sur por la Carrera 13).
 import * as T from 'three';
 import { Obra } from './obra.js';
-import { azar, rect, aMundo } from './util.js';
+import { azar, rect, aMundo, motear } from './util.js';
 import { porId as S } from './lugares.js';
 import { arbolFrondoso, pinoAlto, cinta } from './piezas.js';
 
@@ -15,7 +15,7 @@ const BLANCO = 0xedede8, CREMA = 0xd9bc83, GRIS = 0xbdbdb8, NEGRO = 0x24282b, AC
 export function lamina(w, h, f, rep = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
 export const cuadro = (f, w, h, px = 1024, o = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: lamina(px, Math.round(px * h / w), f), roughness: .85, ...o })); m.receiveShadow = true; return m; };
 const g8 = v => `rgb(${v | 0},${v | 0},${v | 0})`;
-const motas = (g, w, h, n, f, r = 2) => { for (let i = 0; i < n; i++) { g.fillStyle = azar(i, 5) > .5 ? `rgba(255,255,255,${f * azar(i, 9)})` : `rgba(0,0,0,${f * azar(i, 9)})`; g.fillRect(azar(i, 1) * w, azar(i, 2) * h, 1 + azar(i, 3) * r, 1 + azar(i, 4) * r); } };
+const motas = (g, w, h, n, f, r = 2) => motear(g, n, f, i => g.fillRect(azar(i, 1) * w, azar(i, 2) * h, 1 + azar(i, 3) * r, 1 + azar(i, 4) * r));
 const chorreo = (g, w, h, n, f) => { for (let i = 0; i < n; i++) { const x = azar(i, 21) * w, y = azar(i, 22) * h, l = h * (.15 + azar(i, 23) * .5), a = 2 + azar(i, 24) * 9; for (const k of [0, -h]) { const d = g.createLinearGradient(0, y + k, 0, y + k + l); d.addColorStop(0, `rgba(20,16,12,${f * azar(i, 25)})`); d.addColorStop(1, 'rgba(20,16,12,0)'); g.fillStyle = d; g.fillRect(x, y + k, a, l); } } };
 let PROPIOS = null; const LADO = { laja: 3.2, cuadros: 2.7, concreto: 4.5, visto: 1.04, hex: 2.2, baldosa: 1.8, losa: 1.6, pavimento: 6 }; // metros que cubre cada textura
 export function propios(mats) {

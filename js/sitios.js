@@ -1,12 +1,12 @@
 // Los sitios turísticos, modelados a mano. Primero preparar() allana el terreno; después construir() levanta todo.
 import * as T from 'three';
-import { azar, rect, aMundo } from './util.js';
+import { azar, rect, aMundo, soltarMallas } from './util.js';
 import { porId, SITIOS } from './lugares.js';
 import { crearPersona } from './personas.js';
 import { montanas } from './montanas.js';
 import { G6 } from './piezas.js';
 import { templo, prepararTemplo } from './templo.js';
-import { laguna, prepararLaguna } from './laguna.js';
+import { laguna, aguaLaguna, prepararLaguna } from './laguna.js';
 import { termales, prepararTermales } from './termales.js';
 import { alcaldia, prepararAlcaldia } from './alcaldia.js';
 import { cabildo, prepararCabildo } from './cabildo.js';
@@ -35,14 +35,29 @@ export function preparar(M) {
 }
 /** Lagunas Verdes y demás espejos de agua pequeños de OpenStreetMap. */
 function lagunasAltas(M, mats, escena) { const mt = new T.MeshStandardMaterial({ color: 0x173f37, roughness: .12, normalMap: mats.tx.olas, normalScale: new T.Vector2(.1, .1), envMapIntensity: 1.3 }); for (const a of M.d.aguas) { if (a.y == null) continue; const s = new T.Shape(), x0 = a.p[0], z0 = a.p[1]; for (let i = 0; i < a.p.length; i += 2) s[i ? 'lineTo' : 'moveTo'](a.p[i] - x0, z0 - a.p[i + 1]); const g = new T.ShapeGeometry(s).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 14, u.getY(i) / 14); const m = new T.Mesh(g, mt); m.position.set(x0, a.y, z0); escena.add(m); } }
+/** Lo que se ve al llegar se construye de una vez; el resto queda en cola y se arma por partes con X.paso(), o de inmediato con X.construir(id). */
 export function construir(M, mats, y, escena) {
-  const X = { gente: [], vapores: [], toldos: [], metas: { alcaldia: [71.3, 34, 5] } }, extra = [], GR = []; const sumar = q => { for (const g of [q].flat()) { escena.add(g); GR.push(g); } };
-  lagunasAltas(M, mats, escena); sumar(templo(M, mats, y.templo, X, extra)); sumar(parque(M, mats, y.casco, X, extra)); sumar(alcaldia(M, mats, y.alcaldia, X, extra)); sumar(cabildo(M, mats, y, X, extra)); for (const f of [piedra, ips, hospital, polideportivo, divino, llorente]) sumar(f(M, mats, y, X, extra)); sumar(laguna(M, mats, y, X, extra, escena)); sumar(machines(M, mats, y, X, extra)); sumar(termales(M, mats, y, X, extra, escena)); sumar(montanas(M, mats, y, X, escena, S));
-  for (const [m, o] of extra) { const g = new T.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.giro; g.add(m); escena.add(g); GR.push(g); }
+  const X = { gente: [], vapores: [], toldos: [], lanchas: [], fumarola: [], petroglifo: [1e9, 1e9], enTermal: () => false, metas: { alcaldia: [71.3, 34, 5] }, alListo: null }, GR = [], P = [], marco = rect(0, 0, 0, 0, G6);
+  const sumar = q => { for (const g of [q].flat()) { escena.add(g); GR.push(g); } };
   // gente: puestos fijos y paseantes del parque
-  const P = []; X.gente.forEach(([x, z, a, papel], i) => P.push({ x, z, a, papel, fijo: true, s: i + 3 })); for (let i = 0; i < 16; i++) P.push({ x: 0, z: 0, a: 0, papel: 'vecino', s: i + 40, t: i * 3 });
-  const marco = rect(0, 0, 0, 0, G6);
-  for (const p of P) { p.g = crearPersona(mats, p.s, p.papel === 'autoridad' ? { ruana: 0x7c1f2b, sombrero: true, mujer: false } : p.papel === 'bañista' ? { bano: [0x1f3f7a, 0xb02a3a, 0x20242c, 0x2a8a94, 0xd8702a, 0x5a2a6a][p.s % 6], sombrero: false } : {}); escena.add(p.g); if (!p.fijo) { p.k = Math.floor(azar(p.s, 1) * PUNTOS.length); [p.x, p.z] = aMundo(marco, ...PUNTOS[p.k]); p.pausa = azar(p.s, 2) * 6; } p.y = M.apoyo(p.x, p.z, M.altura(p.x, p.z) + 1.5, 1); }
+  const alta = p => { p.g = crearPersona(mats, p.s, p.papel === 'autoridad' ? { ruana: 0x7c1f2b, sombrero: true, mujer: false } : p.papel === 'bañista' ? { bano: [0x1f3f7a, 0xb02a3a, 0x20242c, 0x2a8a94, 0xd8702a, 0x5a2a6a][p.s % 6], sombrero: false } : {}); escena.add(p.g); if (!p.fijo) { p.k = Math.floor(azar(p.s, 1) * PUNTOS.length); [p.x, p.z] = aMundo(marco, ...PUNTOS[p.k]); p.pausa = azar(p.s, 2) * 6; } p.y = M.apoyo(p.x, p.z, M.altura(p.x, p.z) + 1.5, 1); P.push(p); };
+  let puestos = 0; const poblar = () => { for (; puestos < X.gente.length; puestos++) { const [x, z, a, papel] = X.gente[puestos]; alta({ x, z, a, papel, fijo: true, s: puestos + 3 }); } };
+  const cola = [['templo', templo, y.templo], ['parque', parque, y.casco], ['alcaldia', alcaldia, y.alcaldia], ['cabildo', cabildo, y], ['piedra', piedra, y], ['ips', ips, y], ['hospital', hospital, y], ['polideportivo', polideportivo, y], ['divino', divino, y], ['llorente', llorente, y], ['laguna', laguna, y], ['machines', machines, y], ['termales', termales, y], ['montanas', (M, mats, y, X, extra, escena) => montanas(M, mats, y, X, escena, S), y]].map(([id, f, y]) => ({ id, f, y, extra: [] }));
+  function avanzar(e, todo) {
+    try {
+      e.obra ??= e.f(M, mats, e.y, X, e.extra, escena); let r;
+      do r = typeof e.obra.next === 'function' ? e.obra.next() : { done: true, value: e.obra }; while (todo && !r.done);
+      if (!r.done) return;
+      sumar(r.value); for (const [m, o] of e.extra) { const g = new T.Group(); g.position.set(o.x, o.y, o.z); g.rotation.y = o.giro; g.add(m); escena.add(g); GR.push(g); } poblar();
+    } catch (err) { if (!X.alListo) throw err; console.error('No se pudo construir ' + e.id, err); } // con el juego abierto, un sitio con error no detiene a los demás
+    cola.splice(cola.indexOf(e), 1); if (!cola.length) soltarMallas(); X.alListo?.(e.id);
+  }
+  lagunasAltas(M, mats, escena); sumar(aguaLaguna(M, mats, X)); for (const id of ['templo', 'parque', 'alcaldia', 'cabildo']) avanzar(cola.find(e => e.id === id), true);
+  for (let i = 0; i < 16; i++) alta({ x: 0, z: 0, a: 0, papel: 'vecino', s: i + 40, t: i * 3 });
+  const etapa = id => ['volcan', 'chiles', 'paramo'].includes(id) ? 'montanas' : id;
+  X.construir = id => { const e = cola.find(e => e.id === etapa(id)); if (e) avanzar(e, true); };
+  X.cercanos = (x, z) => { for (const s of SITIOS) if (Math.hypot(s.x - x, s.z - z) < (etapa(s.id) === 'montanas' ? 5000 : 1500)) X.construir(s.id); };
+  X.paso = () => { if (cola.length) avanzar(cola[0], false); return cola.length > 0; };
   X.personas = P; X.grupos = GR;
   X.mover = (dt, cam, j) => {
     X.agua.mover(dt); for (const g of GR) g.visible = g === X.agua.malla || cam.distanceTo(g.position) < 5000;

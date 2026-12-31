@@ -1,19 +1,19 @@
 // Texturas dibujadas con canvas y materiales compartidos. Casi todas son grises claras: el color lo pone cada vértice.
 import * as T from 'three';
-import { azar } from './util.js';
+import { azar, tablaAzar, motear } from './util.js';
 
 const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f(g, w, h); return c; };
 const textura = (c, rep = true, color = true) => { const t = new T.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const gris = (v, a = 1) => `rgba(${v | 0},${v | 0},${v | 0},${a})`;
-function grano(g, w, h, f, n = w * h / 14, r = 2) { for (let i = 0; i < n; i++) { g.fillStyle = gris(azar(i, 5) > .5 ? 255 : 0, f * azar(i, 9)); const s = 1 + azar(i, 3) * r; g.fillRect(azar(i, 1) * w, azar(i, 2) * h, s, s); } }
+function grano(g, w, h, f, n = w * h / 14, r = 2) { motear(g, n, f, i => { const s = 1 + azar(i, 3) * r; g.fillRect(azar(i, 1) * w, azar(i, 2) * h, s, s); }); }
 
 /** Ruido que se repite sin costuras, para el detalle del suelo y las olas. */
 function ruidoRepetido(n, octavas, semilla) {
   const a = new Float32Array(n * n); let amp = 1, tot = 0;
   for (const c of octavas) {
+    const t = tablaAzar(c, semilla + c), z = (a, b) => t[(b % c) * c + a % c];
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const u = x / n * c, v = y / n * c, i = u | 0, j = v | 0; let p = u - i, q = v - j; p = p * p * (3 - 2 * p); q = q * q * (3 - 2 * q);
-      const z = (a, b) => azar(a % c, b % c, semilla + c);
       a[y * n + x] += amp * ((z(i, j) * (1 - p) + z(i + 1, j) * p) * (1 - q) + (z(i, j + 1) * (1 - p) + z(i + 1, j + 1) * p) * q);
     }
     tot += amp; amp *= .62;
@@ -60,7 +60,7 @@ export function crearMateriales() {
     }
   };
   tx.fachada = textura(lienzo(1024, 1024, g => fach(g, false)), false); tx.fachadaLuz = textura(lienzo(1024, 1024, g => fach(g, true)), false);
-  { // Sol de los Pastos: 3 × 2,44 m de piedra grabada. Las medidas del dibujo van en centímetros desde el centro del sol, con «y» hacia el borde lejano.
+  const grabado = () => { // Sol de los Pastos: 3 × 2,44 m de piedra grabada. Las medidas del dibujo van en centímetros desde el centro del sol, con «y» hacia el borde lejano.
     const W = 1024, H = 832, E = W / 300, cx = W / 2 - 5 * E, cy = H / 2 - 3 * E, n = 512, a = ruidoRepetido(n, [4, 8, 16, 32, 64, 128], 12), b = ruidoRepetido(n, [3, 6, 12], 47);
     const surco = lienzo(W, H, g => {
       g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.translate(cx, cy); g.scale(E, -E); g.lineCap = g.lineJoin = 'round';
@@ -89,7 +89,7 @@ export function crearMateriales() {
       } g.putImageData(d, 0, 0);
     }), false);
     tx.petroglifoRelieve = textura(lienzo(W, H, g => { const d = g.createImageData(W, H), h = (x, y) => alto[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const nx = (h(x - 1, y) - h(x + 1, y)) * .55, ny = (h(x, y + 1) - h(x, y - 1)) * .55, l = Math.hypot(nx, ny, 1); d.data.set([(nx / l * .5 + .5) * 255, (ny / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255, 255], (y * W + x) * 4); } g.putImageData(d, 0, 0); }), false, false);
-  }
+  };
   const det = ruidoRepetido(512, [8, 16, 32, 64, 128, 256], 21), det2 = ruidoRepetido(512, [4, 8, 16, 32, 64], 33);
   tx.detalle = textura(lienzo(512, 512, g => { const d = g.createImageData(512, 512); for (let i = 0; i < det.length; i++) d.data.set([det[i] * 255, det2[i] * 255, 0, 255], i * 4); g.putImageData(d, 0, 0); }), true, false);
   const ola = ruidoRepetido(256, [5, 10, 20, 40], 50);
@@ -103,10 +103,12 @@ export function crearMateriales() {
     liso: std({}), metal: std({ roughness: .45, metalness: .55 }), oro: std({ roughness: .35, metalness: .8 }), pintura: std({ roughness: .35, metalness: .15 }),
     vidrio: std({ roughness: .12, metalness: .3, emissive: 0xffc070, emissiveIntensity: 0 }), foco: std({ emissive: 0xffd090, emissiveIntensity: 0 }), vela: std({ emissive: 0xffb050, emissiveIntensity: 1.6 }),
     fachada: std({ map: tx.fachada, emissiveMap: tx.fachadaLuz, emissive: 0xffffff, emissiveIntensity: 0 }),
-    hoja: std({ side: T.DoubleSide }), petroglifo: std({ map: tx.petroglifo, normalMap: tx.petroglifoRelieve }),
+    hoja: std({ side: T.DoubleSide }), 
     pavimento: std({ map: tx.pavimento, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), tierra: std({ map: tx.tierra, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     anden: std({ map: tx.estuco, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
+  /** La piedra grabada sólo se dibuja al construir los Machines. */
+  m.grabado = () => { if (!m.petroglifo) { grabado(); m.petroglifo = std({ map: tx.petroglifo, normalMap: tx.petroglifoRelieve }); } };
   m.ponerNoche = n => { m.vidrio.emissiveIntensity = n * .9; m.foco.emissiveIntensity = n * 3; m.fachada.emissiveIntensity = n * 1.1; };
   return m;
 }

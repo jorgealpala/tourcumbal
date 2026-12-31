@@ -7,7 +7,7 @@ export function crearPueblo(casas, mats, escena) {
   const L = 480, Z = new Map(), c = new T.Color(), G = new T.Group(); G.name = 'pueblo'; escena.add(G);
   for (const h of casas) { const k = Math.floor(h.r.x / L) + ',' + Math.floor(h.r.z / L); let q = Z.get(k); if (!q) Z.set(k, q = { x: (Math.floor(h.r.x / L) + .5) * L, z: (Math.floor(h.r.z / L) + .5) * L, l: [] }); q.l.push(h); }
   const mallas = [];
-  for (const q of Z.values()) {
+  const cola = [...Z.values()].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)), zona = q => {
     const B = {}; const buf = k => B[k] ||= { p: [], n: [], uv: [], c: [] };
     for (const h of q.l) {
       const r = h.r, a = r.mx, b = r.mz, y0 = h.base - .6, y1 = h.y + h.pisos * 2.9, s = h.semilla, zoc = h.zocalo ?? 0x8d8880, muro = h.muro ?? (h.urbano || h.real ? MURO : RURAL)[Math.floor(h.tono * (h.urbano || h.real ? 12 : 4))];
@@ -44,6 +44,8 @@ export function crearPueblo(casas, mats, escena) {
     const g0 = new T.Group(); g0.position.set(q.x, 0, q.z);
     for (const k in B) { const o = B[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(o.uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); const m = new T.Mesh(g, mats[k]); m.castShadow = m.receiveShadow = true; g0.add(m); }
     G.add(g0); mallas.push(g0);
-  }
-  return { grupo: G, lejos: 5000, mover(p) { for (const m of mallas) { const d = Math.hypot(p.x - m.position.x, p.z - m.position.z); m.visible = d < this.lejos; for (const k of m.children) k.castShadow = d < 650; } } };
+  };
+  while (cola.length && Math.hypot(cola[0].x, cola[0].z) < 1300) zona(cola.shift());
+  const paso = (ms = 8) => { const t = performance.now(); while (cola.length && performance.now() - t < ms) zona(cola.shift()); return cola.length > 0; }; // las veredas, después
+  return { grupo: G, lejos: 5000, paso, completar: () => paso(1e9), mover(p) { for (const m of mallas) { const d = Math.hypot(p.x - m.position.x, p.z - m.position.z); m.visible = d < this.lejos; for (const k of m.children) k.castShadow = d < 650; } } };
 }

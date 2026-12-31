@@ -2,7 +2,7 @@
 // Se muestra como en enero de 2014 (panoramas de esa fecha); el busto fue derribado en mayo de 2021. Medidas deducidas, ±10 %.
 import * as T from 'three';
 import { Obra2, propios, lamina, cuadro, barra, moto, posteLuz, cables } from './cabildo.js';
-import { azar, limitar, paso, rect } from './util.js';
+import { azar, limitar, paso, rect, tablaAzar } from './util.js';
 import { follaje } from './piezas.js';
 
 const CX = -80.5, CZ = -256, A22 = -.0984; // centro de la isla y giro de la Calle 22
@@ -22,7 +22,7 @@ export function prepararPiedra(M) {
 }
 
 // ---------- texturas propias ----------
-const per = (x, y, n, s) => { const i = Math.floor(x), j = Math.floor(y), m = k => ((k % n) + n) % n; let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); const q = (a, b) => azar(m(a), m(b), s); return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; };
+const per = (x, y, n, s) => { const t = tablaAzar(n, s), i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); const a = ((i % n) + n) % n, c = (a + 1) % n, b = ((j % n) + n) % n * n, d = (b + n) % (n * n); return (t[b + a] * (1 - u) + t[b + c] * u) * (1 - v) + (t[d + a] * (1 - u) + t[d + c] * u) * v; };
 const LADO_P = 2.4; // metros que cubre la lámina de mampostería
 /** Piedra volcánica irregular con pega clara, dibujada como celdas de Voronoi que se repiten sin costura. */
 function mamposteria() {
@@ -237,8 +237,9 @@ function redElectrica(M, m) {
 }
 
 // ---------- montaje ----------
-export function piedra(M, mats, y, X, extra) {
-  const pr = propios(mats), m = { ...pr, mamposteria: mamposteria(), enchape: enchape(), busto: new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04, side: T.DoubleSide }), fierro: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .25 }), recebo: new T.MeshStandardMaterial({ map: mats.tx.estuco, color: 0x9b978d, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) };
+export function* piedra(M, mats, y, X, extra) {
+  const M1 = mamposteria(); yield;
+  const pr = propios(mats), m = { ...pr, mamposteria: M1, enchape: enchape(), busto: new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: .04, side: T.DoubleSide }), fierro: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .25 }), recebo: new T.MeshStandardMaterial({ map: mats.tx.estuco, color: 0x9b978d, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) };
   const i = M.reservas.indexOf(LOTE); if (i >= 0) M.reservas.splice(i, 1); // las casas ya se repartieron: ahora el lote puede criar pasto
   const o = new Obra2(m, M, CX, M.altura(CX, CZ) + .13, CZ, 0), Gr = [];
   // tres gradas por cara; la del medio, blanqueada
@@ -248,5 +249,5 @@ export function piedra(M, mats, y, X, extra) {
   const F0 = tri(.64, .45), F1 = tri(.38, .28); tronco(o, 'enchape', 0xffffff, F0, F1, 2.51, 4.45, (i, u, v) => { const c = i >> 1, p = c * (PM + PC); return [(i % 2 ? p + 1 + u * (PM - 2) : p + PM + 1 + u * (PC - 2)) / AP, v]; }, 10); tronco(o, 'concreto', 0xa3a7a8, F1, tri(.365, .27), 4.45, 4.88, (i, u, v, w) => [u * w / 3, v / 3], 1); losa(o, 'concreto', 0x9da0a0, tri(.375, .275), 4.87, 4.9);
   franjas(A, .28, (x, z, w, h) => o.choque(x, z, w, h, .3, 6.2)); busto(o, 0, 4.9, 0, Math.PI / 2); sable(o, 4.9); const mon = o.fin(); Gr.forEach(c => mon.add(c));
   const N = [Math.cos(-Math.PI / 6), Math.sin(-Math.PI / 6)]; X.placa = [CX + N[0] * 2.25, CZ + N[1] * 2.25, Math.atan2(-N[0], N[1])];
-  const Gs = [mon, recebo(M, m), frenteSur(M, m), ...vecinasNorte(M, m), lote(M, m), redElectrica(M, m)]; esquinaCeleste(M, m, Gs); return Gs;
+  yield; const Gs = [mon, recebo(M, m), frenteSur(M, m)]; yield; Gs.push(...vecinasNorte(M, m)); yield; Gs.push(lote(M, m), redElectrica(M, m)); esquinaCeleste(M, m, Gs); return Gs;
 }

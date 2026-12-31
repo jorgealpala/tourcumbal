@@ -67,5 +67,5 @@ export function crearVegetacion(M, mats, escena) {
     }
     for (const k of ['pasto', 'pajonal', 'papa']) capas[k].instanceMatrix.needsUpdate = true;
   }
-  return { grupo: G, capas, set factor(f) { factor = f; uL = uC = [1e9, 0]; }, mover(p, alto, prisa = false) { const lejosSuelo = alto > 90; if (Math.hypot(p.x - uL[0], p.z - uL[1]) > (prisa ? 110 : M.altura(p.x, p.z) > 3420 ? 24 : 45)) { uL = [p.x, p.z]; lejanas(p.x, p.z); } else if (!lejosSuelo && !prisa && Math.hypot(p.x - uC[0], p.z - uC[1]) > 6) { uC = [p.x, p.z]; cercanas(p.x, p.z); } for (const k of ['pasto', 'pajonal', 'papa']) capas[k].visible = !lejosSuelo; } };
+  return { grupo: G, capas, refrescar() { uL = uC = [1e9, 0]; }, set factor(f) { factor = f; uL = uC = [1e9, 0]; }, mover(p, alto, prisa = false) { const lejosSuelo = alto > 90; if (Math.hypot(p.x - uL[0], p.z - uL[1]) > (prisa ? 110 : M.altura(p.x, p.z) > 3420 ? 24 : 45)) { uL = [p.x, p.z]; lejanas(p.x, p.z); } else if (!lejosSuelo && !prisa && Math.hypot(p.x - uC[0], p.z - uC[1]) > 6) { uC = [p.x, p.z]; cercanas(p.x, p.z); } for (const k of ['pasto', 'pajonal', 'papa']) capas[k].visible = !lejosSuelo; } };
 }

@@ -2,7 +2,7 @@
 // Ejes locales: +z hacia el parque (oriente), +x hacia el norte. h=0 es la plataforma del atrio y el piso de la nave.
 import * as T from 'three';
 import { Obra } from './obra.js';
-import { azar, rect, aMundo } from './util.js';
+import { azar, rect, aMundo, motear } from './util.js';
 import { sol, murete, cinta, pinoAlto } from './piezas.js';
 
 export const TEMPLO = { x: -84.6, z: -8, giro: 85.5 * Math.PI / 180 };
@@ -15,7 +15,7 @@ export function prepararTemplo(M) {
 // ---------- materiales propios ----------
 const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
-const mota = (g, w, h, n, k, s = 3) => { for (let i = 0; i < n; i++) { g.fillStyle = azar(i, 5, s) > .5 ? `rgba(255,250,240,${k * azar(i, 9)})` : `rgba(0,0,0,${k * azar(i, 9)})`; const q = 1 + azar(i, 3) * s; g.fillRect(azar(i, 1, s) * w, azar(i, 2, s) * h, q, q); } };
+const mota = (g, w, h, n, k, s = 3) => motear(g, n, k, i => { const q = 1 + azar(i, 3) * s; g.fillRect(azar(i, 1, s) * w, azar(i, 2, s) * h, q, q); }, 5, 9, s, '#fffaf0');
 /** Metros que cubre cada repetición de las texturas propias. */
 const ESC = { sillar: 2.4, baldosa: 1.6, marmol: 2.2, plata: 2.5, boveda: 2.5, calado: .8, cal: 3, granito: 1.2, caoba: 1.4, petalo: .5 };
 let propios = null;

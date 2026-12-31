@@ -202,15 +202,20 @@ function totoral(M, mats) {
 /** Hojas flotantes junto a la orilla. */
 function flotantes(o) { const Q = []; for (const [x, z, a, b, k] of [[-3575, -3575, 3, 5, 40], [-3551, -3546.5, 5, 2, 60], [-3541, -3536.5, 5, 2, 60], [-3530, -3528, 3, 4, 50], [-3530, -3508, 2.5, 7, 60], [-3516, -3480, 3, 6, 50]]) for (let i = 0; i < k * 2.2; i++) { const u = x + (azar(i, k, x) - .5) * 2 * a - o.x, v = z + (azar(i, k, z) - .5) * 2 * b - o.z, r = .05 + azar(i, 3) * .1; Q.push([[u - r, .035, v - r * .4], [u - r * .3, .035, v + r], [u + r, .035, v + r * .4], [u + r * .3, .035, v - r]]); } cuadros(o, 'hoja', 0x9aa66a, Q); }
 
-export function laguna(M, mats0, y, X, extra, escena) {
-  const n = M.nivelLaguna, mats = materiales(mats0), L = [], g = [embarcadero(M, mats, X, L), bajada(M, mats), alrededores(M, mats, X, L), jaulas(M, mats)]; flotantes(g[3]);
+export function* laguna(M, mats0, y, X, extra, escena) {
+  const mats = materiales(mats0), L = [], g = []; yield; g.push(embarcadero(M, mats, X, L), bajada(M, mats)); yield; g.push(alrededores(M, mats, X, L), jaulas(M, mats)); flotantes(g[3]); yield;
   const G = g.map(o => { const q = o.fin(); for (const m of q.children) if (m.name === 'parabrisas') { m.renderOrder = 4; m.castShadow = false; } return q; }); extra.push(...L); for (const m of totoral(M, mats)) escena.add(m);
   X.gente.push([-3582, -3544.6, 1.4, 'lanchero'], [-3563.4, -3541, -2.2, 'lanchero'], [-3602.2, -3480, 2.6, 'truchera'], [-3570.3, -3561.4, -1, 'turista'], [-3571.5, -3539, .6, 'turista'], [-3553.6, -3559.8, 2, 'turista']);
+  return G;
+}
+/** El agua va aparte porque se ve desde los volcanes: está puesta desde el comienzo. */
+export function aguaLaguna(M, mats, X) {
+  const n = M.nivelLaguna;
   // agua: el contorno real, un poco ensanchado para que la orilla la recorte
   const p = M.d.laguna.p, k = p.length / 2, V = []; let ar = 0; for (let i = 0; i < k; i++) { const j = (i + 1) % k; ar += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const sg = Math.sign(ar), cx = -2800, cz = -4500;
   for (let i = 0; i < k; i++) { const a = (i + k - 1) % k, b = (i + 1) % k; let dx = p[b * 2] - p[a * 2], dz = p[b * 2 + 1] - p[a * 2 + 1]; const l = Math.hypot(dx, dz) || 1; V.push(new T.Vector2(p[i * 2] + dz / l * sg * 26 - cx, -(p[i * 2 + 1] - dx / l * sg * 26 - cz))); }
   const ge = new T.ShapeGeometry(new T.Shape(V)).rotateX(-Math.PI / 2), uv = ge.attributes.uv, po = ge.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, po.getX(i), po.getZ(i));
   const u = { t: { value: 0 } }, mt = new T.MeshStandardMaterial({ color: 0x26383a, roughness: .36, metalness: .03, normalMap: mats.tx.olas, transparent: true, opacity: .97, envMapIntensity: 1.35 });
   mt.onBeforeCompile = s => { s.uniforms.t = u.t; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float t; vec2 onda(vec2 q,vec2 d,float l,float a,float t,float f,float D){ float k=6.2832/l; return d*a*cos(dot(q,d)*k+t*sqrt(9.8*k)*.8+f)*(1.-smoothstep(l*10.,l*min(75.,260./l),D)); }').replace('#include <normal_fragment_maps>', 'float D=length(vViewPosition); vec2 Q=vNormalMapUv; vec2 R=texture2D(normalMap,Q/97.+t*.0015).xy*2.-1., S=texture2D(normalMap,mat2(.8,.6,-.6,.8)*Q/41.-t*.003).xy*2.-1.; float C=.6+.55*clamp(R.x*2.+S.y+.5,0.,1.); vec2 P=onda(Q,vec2(.93,.37),.31,.07,t,S.x*8.+R.y*7.,D); P+=onda(Q,vec2(.86,.51),.55,.075,t,R.x*9.+S.x*5.,D); P+=onda(Q,vec2(.97,-.24),.83,.08,t,R.y*8.+S.y*4.,D); P+=onda(Q,vec2(.6,.8),1.27,.08,t,S.x*7.-R.y*5.,D); P+=onda(Q,vec2(.99,.13),2.1,.07,t,S.y*6.+R.x*4.,D); P+=onda(Q,vec2(.75,-.66),3.6,.04,t,R.x*6.-S.x*3.,D); P+=onda(Q,vec2(.8,.6),7.3,.022,t,R.y*5.+S.x*2.,D); vec3 mapN=vec3(P*C+S*.1*(1.-smoothstep(20.,120.,D)),1.); mapN.y=-mapN.y; normal=normalize(tbn*mapN);'); };
-  const agua = new T.Mesh(ge, mt); agua.position.set(cx, n, cz); agua.receiveShadow = true; agua.renderOrder = 3; X.agua = { malla: agua, mover: dt => u.t.value += dt }; return [...G, agua];
+  const agua = new T.Mesh(ge, mt); agua.position.set(cx, n, cz); agua.receiveShadow = true; agua.renderOrder = 3; X.agua = { malla: agua, mover: dt => u.t.value += dt }; return agua;
 }

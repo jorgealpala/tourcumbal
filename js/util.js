@@ -15,6 +15,12 @@ export function ruido(x, z) {
   u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
   return mezclar(mezclar(azar(i, j), azar(i + 1, j), u), mezclar(azar(i, j + 1), azar(i + 1, j + 1), u), v);
 }
+/** Motas claras y oscuras al azar. El tono va aparte de la transparencia: así el navegador no interpreta un color nuevo por cada mota. */
+export function motear(g, n, f, pinta, sem = 5, sf = 9, s = 0, claro = '#fff') { for (let i = 0; i < n; i++) { g.fillStyle = azar(i, sem, s) > .5 ? claro : '#000'; g.globalAlpha = Math.min(1, f * azar(i, sf)); pinta(i); } g.globalAlpha = 1; }
+const MALLAS = new Map();
+/** Tabla n×n de azar(i, j, s), para el ruido que se repite. */
+export function tablaAzar(n, s) { const k = s * 4096 + n; let t = MALLAS.get(k); if (!t) { MALLAS.set(k, t = new Float64Array(n * n)); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) t[j * n + i] = azar(i, j, s); } return t; }
+export const soltarMallas = () => MALLAS.clear();
 /** Rectángulos girados: r = {x,z,mx,mz,c,s} con medias medidas y coseno/seno del giro. */
 export function rect(x, z, ancho, fondo, giro) { return { x, z, mx: ancho / 2, mz: fondo / 2, c: Math.cos(giro), s: Math.sin(giro), giro }; }
 export const aLocal = (r, x, z) => { const dx = x - r.x, dz = z - r.z; return [dx * r.c - dz * r.s, dx * r.s + dz * r.c]; };

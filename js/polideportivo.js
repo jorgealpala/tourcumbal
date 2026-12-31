@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { Obra as Base } from './obra.js';
 import { Obra2, propios, lamina, barra, moto, posteLuz, cables } from './cabildo.js';
-import { azar, rect } from './util.js';
+import { azar, rect, motear } from './util.js';
 
 const LIMA = 0x8cc43c, CANTO = 0xc8cbb7, GRIS = 0xa09e97, ANDEN = 0x94918a, NEGRO = 0x24272a, PG = [-.0181, 120]; // PG: caída del terreno hacia el sur
 // Paños: contorno desde la esquina NO en el sentido del reloj; nivel, inclinación al este y x de referencia
@@ -53,7 +53,7 @@ function cordon(o, P, w, alto, bandas, canto, { cerrado = false, dentroY = null,
 
 // ---------- pinturas ----------
 const F = 'Bricolage, sans-serif';
-const motas = (g, w, h, n, f, r = 2, s = 0) => { for (let i = 0; i < n; i++) { g.fillStyle = azar(i, 5 + s) > .5 ? `rgba(255,255,255,${f * azar(i, 9 + s)})` : `rgba(0,0,0,${f * azar(i, 9 + s)})`; g.fillRect(azar(i, 1 + s) * w, azar(i, 2 + s) * h, 1 + azar(i, 3) * r, 1 + azar(i, 4) * r); } };
+const motas = (g, w, h, n, f, r = 2, s = 0) => motear(g, n, f, i => g.fillRect(azar(i, 1 + s) * w, azar(i, 2 + s) * h, 1 + azar(i, 3) * r, 1 + azar(i, 4) * r), 5 + s, 9 + s);
 function linea(g, t, x, y, w, h, c, peso = 700, a = 'center') { g.fillStyle = c; g.font = `${peso} ${h}px ${F}`; g.textAlign = a; g.textBaseline = 'middle'; const m = g.measureText(t).width; g.save(); g.translate(x, y); if (m > w) g.scale(w / m, 1); g.fillText(t, 0, 0); g.restore(); }
 /** Losa gastada con juntas cada 3 m, hierba en las juntas, grietas y parches. Cubre 12 m. */
 const cemento = (g, W, H) => {
